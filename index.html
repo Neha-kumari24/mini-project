@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Catch the Blocks - Game</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 600px;
+        }
+
+        .game-header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .game-header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .stats {
+            display: flex;
+            justify-content: space-around;
+            gap: 20px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .stat-box {
+            background: rgba(255,255,255,0.2);
+            padding: 15px 30px;
+            border-radius: 10px;
+            color: white;
+            font-size: 1.2em;
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.3);
+        }
+
+        .stat-box span {
+            font-weight: bold;
+            font-size: 1.5em;
+            display: block;
+        }
+
+        #gameArea {
+            position: relative;
+            width: 100%;
+            height: 500px;
+            background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            cursor: none;
+            border: 3px solid white;
+        }
+
+        .player {
+            position: absolute;
+            bottom: 10px;
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            border-radius: 10px;
+            transition: left 0.05s ease-out;
+            box-shadow: 0 5px 15px rgba(245, 87, 108, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 30px;
+        }
+
+        .block {
+            position: absolute;
+            width: 50px;
+            height: 50px;
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(79, 172, 254, 0.4);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .block.dangerous {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+            box-shadow: 0 5px 15px rgba(255, 107, 107, 0.4);
+        }
+
+        .game-over-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.8);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .game-over-modal.show {
+            display: flex;
+        }
+
+        .game-over-content {
+            background: white;
+            padding: 40px;
+            border-radius: 20px;
+            text-align: center;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+            animation: popIn 0.3s ease-out;
+        }
+
+        @keyframes popIn {
+            from {
+                transform: scale(0.7);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .game-over-content h2 {
+            font-size: 2.5em;
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+
+        .game-over-content p {
+            font-size: 1.3em;
+            color: #333;
+            margin: 15px 0;
+        }
+
+        .final-score {
+            font-size: 2.2em;
+            color: #f5576c;
+            font-weight: bold;
+            margin: 20px 0;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.1em;
+            border-radius: 10px;
+            cursor: pointer;
+            margin-top: 20px;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102, 126, 234, 0.6);
+        }
+
+        button:active {
+            transform: translateY(0);
+        }
+
+        .controls {
+            text-align: center;
+            margin-top: 20px;
+            color: white;
+        }
+
+        .controls p {
+            font-size: 0.9em;
+            opacity: 0.9;
+        }
+
+        .lives-display {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            color: white;
+            font-size: 1.3em;
+            font-weight: bold;
+            background: rgba(0,0,0,0.3);
+            padding: 10px 15px;
+            border-radius: 8px;
+        }
+
+        .game-info {
+            position: absolute;
+            top: 15px;
+            left: 15px;
+            color: white;
+            font-size: 1.3em;
+            font-weight: bold;
+            background: rgba(0,0,0,0.3);
+            padding: 10px 15px;
+            border-radius: 8px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="game-header">
+            <h1>🎮 Catch the Blocks</h1>
+            <p style="color: white; opacity: 0.9;">Move your basket to catch falling blocks!</p>
+        </div>
+
+        <div class="stats">
+            <div class="stat-box">
+                Score
+                <span id="score">0</span>
+            </div>
+            <div class="stat-box">
+                Multiplier
+                <span id="multiplier">×1</span>
+            </div>
+            <div class="stat-box">
+                Level
+                <span id="level">1</span>
+            </div>
+        </div>
+
+        <div id="gameArea">
+            <div class="game-info">Level: <span id="levelDisplay">1</span></div>
+            <div class="lives-display">❤️ <span id="lives">3</span></div>
+            <div class="player" id="player">🧺</div>
+        </div>
+
+        <div class="controls">
+            <p>💻 Use <strong>ARROW KEYS</strong> or <strong>A/D</strong> to move | 📱 Or use <strong>MOUSE</strong> to move</p>
+        </div>
+    </div>
+
+    <div class="game-over-modal" id="gameOverModal">
+        <div class="game-over-content">
+            <h2>Game Over!</h2>
+            <p>You ran out of lives!</p>
+            <div class="final-score" id="finalScore"></div>
+            <p>Level Reached: <span id="finalLevel"></span></p>
+            <button onclick="location.reload()">Play Again</button>
+        </div>
+    </div>
+
+    <script>
+        const gameArea = document.getElementById('gameArea');
+        const player = document.getElementById('player');
+        const scoreDisplay = document.getElementById('score');
+        const multiplierDisplay = document.getElementById('multiplier');
+        const levelDisplay = document.getElementById('levelDisplay');
+        const livesDisplay = document.getElementById('lives');
+        const finalScoreDisplay = document.getElementById('finalScore');
+        const finalLevelDisplay = document.getElementById('finalLevel');
+        const gameOverModal = document.getElementById('gameOverModal');
+        const levelNumberDisplay = document.getElementById('level');
+
+        let score = 0;
+        let level = 1;
+        let lives = 3;
+        let multiplier = 1;
+        let gameActive = true;
+        let playerX = gameArea.offsetWidth / 2 - 30;
+        const playerSpeed = 8;
+        const gameAreaRect = gameArea.getBoundingClientRect();
+
+        const keys = {};
+
+        // Keyboard controls
+        window.addEventListener('keydown', (e) => {
+            keys[e.key] = true;
+        });
+
+        window.addEventListener('keyup', (e) => {
+            keys[e.key] = false;
+        });
+
+        // Mouse controls
+        gameArea.addEventListener('mousemove', (e) => {
+            const rect = gameArea.getBoundingClientRect();
+            playerX = e.clientX - rect.left - 30;
+            playerX = Math.max(0, Math.min(playerX, gameArea.offsetWidth - 60));
+        });
+
+        function updatePlayer() {
+            if (keys['ArrowLeft'] || keys['a'] || keys['A']) {
+                playerX = Math.max(0, playerX - playerSpeed);
+            }
+            if (keys['ArrowRight'] || keys['d'] || keys['D']) {
+                playerX = Math.min(gameArea.offsetWidth - 60, playerX + playerSpeed);
+            }
+            player.style.left = playerX + 'px';
+        }
+
+        function createBlock() {
+            const block = document.createElement('div');
+            block.className = 'block';
+            
+            // 20% chance for dangerous block
+            const isDangerous = Math.random() < 0.2;
+            if (isDangerous) {
+                block.classList.add('dangerous');
+                block.innerHTML = '💣';
+            } else {
+                block.innerHTML = '⭐';
+            }
+
+            const randomX = Math.random() * (gameArea.offsetWidth - 50);
+            block.style.left = randomX + 'px';
+            block.style.top = '-50px';
+            block.isDangerous = isDangerous;
+            block.blockX = randomX;
+
+            block.addEventListener('click', (e) => {
+                e.stopPropagation();
+                if (isDangerous) {
+                    lives--;
+                    livesDisplay.textContent = lives;
+                    if (lives <= 0) {
+                        endGame();
+                    }
+                } else {
+                    score += 10 * multiplier;
+                    updateMultiplier();
+                }
+                scoreDisplay.textContent = score;
+                block.remove();
+            });
+
+            gameArea.appendChild(block);
+            animateBlock(block, isDangerous);
+        }
+
+        function animateBlock(block, isDangerous) {
+            let blockY = -50;
+            const blockSpeed = 2 + (level - 1) * 0.5 + (isDangerous ? 0.5 : 0);
+            const blockHeight = 50;
+
+            const animate = setInterval(() => {
+                if (!gameActive) {
+                    clearInterval(animate);
+                    block.remove();
+                    return;
+                }
+
+                blockY += blockSpeed;
+                block.style.top = blockY + 'px';
+
+                // Check collision with player
+                if (blockY + blockHeight >= gameArea.offsetHeight - 60 &&
+                    blockY <= gameArea.offsetHeight) {
+                    if (block.blockX + blockHeight > playerX &&
+                        block.blockX < playerX + 60) {
+                        // Collision!
+                        if (isDangerous) {
+                            lives--;
+                            livesDisplay.textContent = lives;
+                            if (lives <= 0) {
+                                endGame();
+                            }
+                        } else {
+                            score += 10 * multiplier;
+                            updateMultiplier();
+                        }
+                        scoreDisplay.textContent = score;
+                        block.remove();
+                        clearInterval(animate);
+                        return;
+                    }
+                }
+
+                // Remove if off screen
+                if (blockY > gameArea.offsetHeight) {
+                    // Missed a good block
+                    if (!isDangerous) {
+                        lives--;
+                        livesDisplay.textContent = lives;
+                        if (lives <= 0) {
+                            endGame();
+                        }
+                    } else {
+                        // Dodged a dangerous block
+                        score += 5 * multiplier;
+                        updateMultiplier();
+                        scoreDisplay.textContent = score;
+                    }
+                    block.remove();
+                    clearInterval(animate);
+                }
+            }, 30);
+        }
+
+        function updateMultiplier() {
+            multiplier = 1 + Math.floor(score / 100);
+            multiplierDisplay.textContent = '×' + multiplier;
+        }
+
+        function updateLevel() {
+            const newLevel = 1 + Math.floor(score / 200);
+            if (newLevel !== level) {
+                level = newLevel;
+                levelDisplay.textContent = level;
+                levelNumberDisplay.textContent = level;
+            }
+        }
+
+        function gameLoop() {
+            updatePlayer();
+            updateLevel();
+
+            if (gameActive) {
+                requestAnimationFrame(gameLoop);
+            }
+        }
+
+        function endGame() {
+            gameActive = false;
+            finalScoreDisplay.textContent = 'Score: ' + score;
+            finalLevelDisplay.textContent = level;
+            gameOverModal.classList.add('show');
+        }
+
+        // Spawn blocks
+        let spawnRate = 1500;
+        const spawnInterval = setInterval(() => {
+            if (gameActive) {
+                createBlock();
+                spawnRate = Math.max(600, 1500 - (level - 1) * 100);
+            }
+        }, 1500);
+
+        // Dynamic difficulty
+        setInterval(() => {
+            if (spawnRate > 600) {
+                spawnRate -= 10;
+            }
+        }, 5000);
+
+        // Start game
+        gameLoop();
+    </script>
+</body>
+</html>
